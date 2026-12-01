@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="az" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EduDesk Pro</title>
+<script>try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}</script>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config={darkMode:'class',theme:{extend:{colors:{brand:{50:'#f0fdf4',500:'#22c55e',600:'#16a34a',700:'#15803d'}}}}}</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%}
+body{font-family:Inter,sans-serif;background:#f1f5f9;color:#1e293b}
+.dark body{background:#0f172a;color:#f1f5f9}
+.nav-item.on{background:rgba(34,197,94,.14);color:#16a34a;font-weight:600}
+.sb::-webkit-scrollbar{width:6px;height:6px}.sb::-webkit-scrollbar-thumb{background:rgba(156,163,175,.4);border-radius:9999px}
+#ed:empty:before{content:'Bu səhifə üçün qeyd yaz...';color:#64748b}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:1rem}
+.dark .card{background:#1e293b;border-color:rgba(51,65,85,.6)}
+#bar>*{flex-shrink:0}
+.tb{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#a3a3a3;transition:background .15s,color .15s}
+.tb:hover{background:rgba(255,255,255,.08);color:#fff}.tb.on{background:#fafafa;color:#0a0a0a}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.15);outline:2px solid transparent;outline-offset:2px;transition:outline-color .15s}.sw.on{outline-color:#fff}
+.sep{width:1px;height:28px;background:rgba(255,255,255,.1)}
+#ink{touch-action:none}
+.sw2{width:32px;height:32px;border-radius:50%;outline:2px solid transparent;outline-offset:2px;transition:outline-color .15s}.sw2.on{outline-color:#16a34a}
+</style>
+</head>
+<body class="antialiased overflow-hidden">
+<div class="flex h-full">
+
+<div class="flex-1 flex flex-col min-w-0">
+ <header class="h-16 card !rounded-none border-0 border-b flex items-center justify-between px-4 gap-3">
+ <div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-600 flex items-center justify-center text-white"><i class="fa-solid fa-graduation-cap"></i></div><h1 class="font-bold">EduDesk Pro</h1></div>
+ <div id="tabsSlot" class="flex-1"></div>
+ <div class="flex items-center gap-2">
+  <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700/50 text-xs font-medium"><i class="fa-regular fa-clock text-brand-500"></i><span id="clock"></span></div>
+  <button onclick="toggleTheme()" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center"><i class="fa-solid fa-circle-half-stroke"></i></button>
+  <button onclick="openCm()" class="h-10 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm flex items-center gap-2"><i class="fa-solid fa-plus"></i>Yarat</button>
+ </div>
+</header>
+
+ <main class="flex-1 overflow-y-auto p-5 md:p-8 sb"><h2 class="text-2xl font-bold mb-5">Dərslik seç</h2><div id="booksGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6"></div></main>
+</div>
+</div>
+
+<div id="cm" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+ <div class="card w-full max-w-md p-6 shadow-2xl">
+  <div class="flex items-center justify-between mb-5"><h3 class="font-bold text-lg">Yeni dərslik</h3><button onclick="closeCm()" class="w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"><i class="fa-solid fa-xmark"></i></button></div>
+  <div id="cmPrev" class="h-28 rounded-2xl p-4 text-white flex items-end font-bold text-lg mb-5"></div>
+  <input id="cmName" oninput="cmUpd()" maxlength="40" placeholder="Ad (məs: Riyaziyyat 7)" class="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-700/60 outline-none border border-transparent focus:border-brand-500 text-sm mb-4">
+  <div id="cmCols" class="flex gap-3 mb-5"></div>
+  <label class="flex items-center justify-center gap-2 w-full py-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-600 text-sm cursor-pointer hover:border-brand-500"><i class="fa-solid fa-file-pdf text-brand-500"></i><span id="cmFile">PDF seç</span><input id="cmPdf" type="file" accept="application/pdf" class="hidden" onchange="cmPick(this.files[0])"></label>
+  <button onclick="cmSave()" class="mt-5 w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm">Yarat</button>
+ </div>
+</div>
+<!-- VIEWER -->
+<div id="viewer" class="fixed inset-0 z-50 hidden flex-col bg-neutral-950 text-white">
+ <div id="bar" class="h-16 flex-shrink-0 flex items-center gap-3 px-3 bg-neutral-900/90 backdrop-blur border-b border-white/10 overflow-x-auto sb">
+  <button onclick="closeViewer()" class="tb" title="Bağla (Esc)"><i class="fa-solid fa-chevron-left"></i></button>
+  <span id="vTitle" class="hidden xl:block text-sm font-semibold w-44 truncate"></span>
+  <div class="sep"></div>
+  <div class="flex items-center gap-1">
+   <button id="t-hand" class="tb on" onclick="setTool('hand')" title="Sürüşdür"><i class="fa-solid fa-hand"></i></button>
+   <button id="t-pen" class="tb" onclick="setTool('pen')" title="Qələm"><i class="fa-solid fa-pen"></i></button>
+   <button id="t-hl" class="tb" onclick="setTool('hl')" title="Marker"><i class="fa-solid fa-highlighter"></i></button>
+   <button id="t-er" class="tb" onclick="setTool('er')" title="Pozan"><i class="fa-solid fa-eraser"></i></button>
+  </div>
+  <div class="sep"></div>
+  <div id="cols" class="flex items-center gap-2.5"></div>
+  <div class="sep"></div>
+  <div id="szs" class="flex items-center gap-1"></div>
+  <div class="sep"></div>
+  <button class="tb" onclick="undo()" title="Geri al"><i class="fa-solid fa-rotate-left"></i></button>
+  <button class="tb" onclick="clearPage()" title="Səhifəni təmizlə"><i class="fa-solid fa-trash-can"></i></button>
+  <div class="flex-1"></div>
+  <button class="tb" onclick="zoomBy(-.15)" title="Kiçilt"><i class="fa-solid fa-minus"></i></button>
+  <span id="zl" class="w-12 text-center text-xs font-mono text-neutral-400">100%</span>
+  <button class="tb" onclick="zoomBy(.15)" title="Böyüt"><i class="fa-solid fa-plus"></i></button>
+  <div class="sep"></div>
+  <button class="tb" onclick="setPage(page-1)" title="Əvvəlki"><i class="fa-solid fa-angle-left"></i></button>
+  <input id="pn" type="number" min="1" onchange="setPage(+this.value)" class="w-14 h-10 text-center bg-neutral-800 rounded-lg outline-none text-sm">
+  <span id="pt" class="text-xs text-neutral-500 w-12"></span>
+  <button class="tb" onclick="setPage(page+1)" title="Növbəti"><i class="fa-solid fa-angle-right"></i></button>
+ </div>
+ <div id="left" class="flex-1 overflow-auto sb flex p-3">
+  <div id="cv" class="m-auto w-max relative"><canvas id="canvas" class="bg-white rounded-md shadow-2xl block"></canvas><canvas id="ink" class="absolute left-0 top-0"></canvas></div>
+ </div>
+</div>
+<div id="toast" class="fixed bottom-5 right-5 px-4 py-3 rounded-xl bg-slate-800 text-white border border-slate-700 shadow-2xl text-xs translate-y-24 opacity-0 transition-all duration-300 z-[60]"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}},keys:()=>{try{return Object.keys(localStorage)}catch(e){return[]}}};
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const BOOKS=[
+ {id:'it',t:'İnformasiya Texnologiyaları',s:'İnformasiya Tex.',g:'from-cyan-600 to-blue-600',i:'fa-laptop-code'},
+ {id:'math',t:'Riyaziyyat (Cəbr)',s:'Riyaziyyat',g:'from-indigo-600 to-purple-600',i:'fa-calculator'},
+ {id:'phys',t:'Fizika',s:'Fizika',g:'from-amber-600 to-rose-600',i:'fa-atom'},
+ {id:'az',t:'Azərbaycan Dili',s:'Azərbaycan dili',g:'from-emerald-600 to-teal-700',i:'fa-feather-pointed'}];
+const bk=id=>BOOKS.find(b=>b.id===id);
+try{JSON.parse(ls.get('custom')||'[]').forEach(b=>BOOKS.push(b))}catch(e){}
+const prog=id=>{try{return JSON.parse(ls.get('prog:'+id))||{page:1,total:0}}catch(e){return{page:1,total:0}}};
+
+/* THEME */
+function toggleTheme(){const d=document.documentElement.classList.toggle('dark');ls.set('theme',d?'dark':'light')}
+
+/* RENDER */
+function renderBooks(){
+ $('booksGrid').innerHTML=BOOKS.map(b=>{
+  const p=prog(b.id),pct=p.total?Math.round(p.page/p.total*100):0;
+  return `<button onclick="openBook('${b.id}')" class="card p-5 text-left active:scale-[.98] transition-all hover:shadow-xl">
+   <div class="h-48 rounded-2xl ${b.g?'bg-gradient-to-tr '+b.g:''} p-5 text-white flex flex-col justify-between" ${b.c?`style="background:linear-gradient(135deg,${b.c},${b.c}99)"`:''}><div class="flex justify-between"><span class="px-2.5 py-1 rounded bg-black/30 text-xs font-bold">${b.custom?'PDF':'10-cu Sinif'}</span><span class="flex items-center gap-3">${b.custom?`<span onclick="event.stopPropagation();delBook('${b.id}')" class="w-9 h-9 rounded-lg bg-black/30 hover:bg-black/50 flex items-center justify-center text-sm"><i class="fa-solid fa-trash-can"></i></span>`:''}<i class="fa-solid ${b.i} text-3xl opacity-80"></i></span></div><h4 class="font-bold text-xl">${esc(b.t)}</h4></div>
+   <div class="mt-4 text-sm text-slate-500 flex justify-between"><span>${p.total?`Səhifə ${p.page} / ${p.total}`:'PDF əlavə edilməyib'}</span><span class="font-semibold text-brand-500">${pct}%</span></div>
+   <div class="h-2 bg-slate-100 dark:bg-slate-700 rounded-full mt-2 overflow-hidden"><div class="bg-brand-500 h-full" style="width:${pct}%"></div></div></button>`}).join('')||'<p class="text-slate-400">Heç nə tapılmadı</p>';
+}
+function renderAll(){renderBooks()}
+
+function live(){$('clock').textContent=new Date().toLocaleTimeString('az-AZ')}
+setInterval(live,1000);
+
+/* TOAST */
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('translate-y-24','opacity-0');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('translate-y-24','opacity-0'),2600)}
+
+/* PDF-LƏR KODDA: 'data:application/pdf;base64,...' və ya fayl yolu/URL */
+const PDF={it:'',math:'',phys:'',az:''};
+
+/* LÖVHƏ: PDF + cızma qatı */
+const total=()=>pdf?pdf.numPages:999;
+const COLS=['#111827','#ef4444','#3b82f6','#22c55e','#f59e0b','#a855f7'],SZ=[2,4,8];
+let cur=null,pdf=null,page=1,zoom=1,rtok=0,task=null,tool='hand',col='#3b82f6',sz=4,strokes=[],hist=[],drawing=null;
+const ink=$('ink'),ictx=ink.getContext('2d'),ik=()=>`ink:${cur.id}:${page}`;
+$('cols').innerHTML=COLS.map(c=>`<button class="sw" data-c="${c}" style="background:${c}" onclick="setCol('${c}')"></button>`).join('');
+$('szs').innerHTML=SZ.map(s=>`<button class="tb szb" data-s="${s}" onclick="setSz(${s})"><span style="display:block;border-radius:50%;background:currentColor;width:${s*2+4}px;height:${s*2+4}px"></span></button>`).join('');
+function mark(){
+ ['hand','pen','hl','er'].forEach(t=>$('t-'+t).classList.toggle('on',t===tool));
+ document.querySelectorAll('.sw').forEach(b=>b.classList.toggle('on',b.dataset.c===col));
+ document.querySelectorAll('.szb').forEach(b=>b.classList.toggle('on',+b.dataset.s===sz));
+}
+function setTool(t){tool=t;ink.style.pointerEvents=t==='hand'?'none':'auto';ink.style.cursor=t==='er'?'cell':'crosshair';mark()}
+function setCol(c){col=c;if(tool==='hand'||tool==='er')tool='pen';setTool(tool)}
+function setSz(s){sz=s;if(tool==='hand')tool='pen';setTool(tool)}
+const pt=e=>{const r=ink.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+const push=()=>{hist.push(JSON.stringify(strokes));if(hist.length>60)hist.shift()};
+function erase(p){const W=ink.clientWidth,H=ink.clientHeight;strokes=strokes.filter(s=>!s.p.some(q=>Math.hypot((q[0]-p[0])*W,(q[1]-p[1])*H)<18))}
+ink.onpointerdown=e=>{
+ if(tool==='hand'||!cur)return;e.preventDefault();ink.setPointerCapture(e.pointerId);push();const p=pt(e);
+ if(tool==='er'){drawing='er';erase(p)}else{drawing={t:tool,c:col,w:sz,p:[p]};strokes.push(drawing)}
+ redraw();
+};
+ink.onpointermove=e=>{if(!drawing)return;const p=pt(e);if(drawing==='er')erase(p);else drawing.p.push(p);redraw()};
+ink.onpointerup=ink.onpointercancel=()=>{if(!drawing)return;drawing=null;if(JSON.stringify(strokes)===hist[hist.length-1])hist.pop();saveInk()};
+function saveInk(){if(!cur)return;strokes.length?ls.set(ik(),JSON.stringify(strokes)):ls.del(ik())}
+function undo(){if(!hist.length)return toast('Geri alınacaq heç nə yoxdur');strokes=JSON.parse(hist.pop());saveInk();redraw()}
+function clearPage(){if(!strokes.length)return;push();strokes=[];saveInk();redraw();toast('Səhifə təmizləndi — geri almaq olar')}
+function redraw(){
+ if(!ink.clientWidth)return;const W=ink.width,H=ink.height,r=W/ink.clientWidth;ictx.clearRect(0,0,W,H);
+ for(const s of strokes){
+  const hl=s.t==='hl',p=s.p.map(q=>[q[0]*W,q[1]*H]);
+  ictx.beginPath();ictx.lineCap=hl?'butt':'round';ictx.lineJoin='round';ictx.strokeStyle=s.c;ictx.lineWidth=s.w*(hl?5:1)*r;ictx.globalAlpha=hl?.35:1;
+  ictx.moveTo(p[0][0],p[0][1]);if(p.length===1)ictx.lineTo(p[0][0]+.1,p[0][1]);
+  for(let i=1;i<p.length-1;i++)ictx.quadraticCurveTo(p[i][0],p[i][1],(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2);
+  if(p.length>1)ictx.lineTo(p[p.length-1][0],p[p.length-1][1]);ictx.stroke();
+ }
+ ictx.globalAlpha=1;
+}
+function size(w,h,r){for(const c of[$('canvas'),ink]){c.width=Math.round(w*r);c.height=Math.round(h*r);c.style.width=w+'px';c.style.height=h+'px'}}
+function layout(pw,ph){const L=$('left'),fit=Math.min((L.clientWidth-24)/pw,(L.clientHeight-24)/ph);return{w:pw*fit*zoom,h:ph*fit*zoom,r:window.devicePixelRatio||1}}
+async function renderPage(){
+ const my=++rtok,c=$('canvas');
+ try{
+  if(task)task.cancel();
+  if(pdf){
+   const p=await pdf.getPage(page);if(my!==rtok)return;
+   const b=p.getViewport({scale:1}),{w,h,r}=layout(b.width,b.height);size(w,h,r);
+   task=p.render({canvasContext:c.getContext('2d'),viewport:p.getViewport({scale:w/b.width*r})});await task.promise;
+  }else{
+   const{w,h,r}=layout(595,842);size(w,h,r);const x=c.getContext('2d');
+   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#9ca3af';x.font=`${14*r}px Inter,sans-serif`;x.fillText('PDF əlavə edilməyib · boş lövhə',20*r,34*r);
+  }
+  if(my===rtok)redraw();
+ }catch(e){}
+}
+function setPage(n){
+ if(!cur)return;page=Math.max(1,Math.min(total(),Math.round(n)||1));
+ $('pn').value=page;$('pt').textContent='/ '+(pdf?pdf.numPages:'—');
+ try{strokes=JSON.parse(ls.get(ik())||'[]')}catch(e){strokes=[]}hist=[];
+ const p=prog(cur.id);ls.set('prog:'+cur.id,JSON.stringify({page,total:pdf?pdf.numPages:p.total}));
+ renderPage();
+}
+function zoomBy(d){zoom=Math.max(.5,Math.min(3,+(zoom+d).toFixed(2)));$('zl').textContent=Math.round(zoom*100)+'%';renderPage()}
+async function loadPdf(){
+ const buf=await idb('get',cur.id),src=PDF[cur.id];let arg;
+ if(buf)arg={data:new Uint8Array(buf)};else if(!src)return;else arg=src.startsWith('data:')?{data:Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0))}:{url:src};
+ pdf=await pdfjsLib.getDocument(arg).promise;
+}
+async function openBook(id,pg){
+ cur=bk(id);ls.set('lastBook',id);pdf=null;zoom=1;$('zl').textContent='100%';
+ $('vTitle').textContent=cur.t;$('viewer').classList.remove('hidden');$('viewer').classList.add('flex');
+ page=pg||prog(id).page||1;
+ try{await loadPdf()}catch(e){toast('PDF açıla bilmədi')}
+ setPage(page);
+}
+function closeViewer(){drawing=null;$('viewer').classList.add('hidden');$('viewer').classList.remove('flex');renderBooks()}
+addEventListener('keydown',e=>{
+ if($('viewer').classList.contains('hidden'))return;
+ if(e.key==='Escape')closeViewer();
+ if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}
+ if(document.activeElement.tagName==='INPUT')return;
+ if(e.key==='ArrowRight')setPage(page+1);
+ if(e.key==='ArrowLeft')setPage(page-1);
+});
+addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(cur&&!$('viewer').classList.contains('hidden'))renderPage()},200)});
+setTool('hand');
+
+/* YARAT */
+const dbP=new Promise(r=>{try{const q=indexedDB.open('edudesk',1);q.onupgradeneeded=()=>q.result.createObjectStore('pdf');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+const idb=(m,...a)=>dbP.then(d=>new Promise((res,rej)=>{if(!d)return res(null);const q=d.transaction('pdf',m==='get'?'readonly':'readwrite').objectStore('pdf')[m](...a);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}));
+const CM=['#2563eb','#7c3aed','#db2777','#ea580c','#16a34a','#0891b2','#475569'];
+let cmCol=CM[0],cmF=null,delArm=null;
+$('cmCols').innerHTML=CM.map(c=>`<button class="sw2" data-c="${c}" style="background:${c}" onclick="cmCol='${c}';cmUpd()"></button>`).join('');
+function cmUpd(){$('cmPrev').style.background=`linear-gradient(135deg,${cmCol},${cmCol}99)`;$('cmPrev').textContent=$('cmName').value.trim()||'Dərslik adı';document.querySelectorAll('.sw2').forEach(b=>b.classList.toggle('on',b.dataset.c===cmCol))}
+function openCm(){cmF=null;$('cmName').value='';$('cmPdf').value='';$('cmFile').textContent='PDF seç';cmCol=CM[0];cmUpd();$('cm').classList.remove('hidden');$('cm').classList.add('flex')}
+function closeCm(){$('cm').classList.add('hidden');$('cm').classList.remove('flex')}
+function cmPick(f){if(!f)return;if(f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name))return toast('Yalnız PDF faylı seç');cmF=f;$('cmFile').textContent=f.name;if(!$('cmName').value.trim())$('cmName').value=f.name.replace(/\.pdf$/i,'').slice(0,40);cmUpd()}
+const saveCustom=()=>ls.set('custom',JSON.stringify(BOOKS.filter(b=>b.custom)));
+async function cmSave(){
+ const t=$('cmName').value.trim();if(!t)return toast('Ad yaz');if(!cmF)return toast('PDF seç');
+ const id='c'+Date.now();
+ try{await idb('put',await cmF.arrayBuffer(),id)}catch(e){return toast('PDF saxlanmadı')}
+ BOOKS.push({id,t,c:cmCol,i:'fa-book',custom:true});saveCustom();closeCm();renderBooks();toast('Dərslik yaradıldı');
+}
+async function delBook(id){
+ if(delArm!==id){delArm=id;toast('Silmək üçün yenidən toxun');setTimeout(()=>{if(delArm===id)delArm=null},3000);return}
+ delArm=null;try{await idb('delete',id)}catch(e){}
+ const i=BOOKS.findIndex(b=>b.id===id);if(i>-1)BOOKS.splice(i,1);saveCustom();
+ ls.keys().filter(k=>k.startsWith('ink:'+id+':')||k==='prog:'+id).forEach(k=>ls.del(k));renderBooks();
+}
+/* START */
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+renderBooks();live();
+</script>
+</body>
+</html>
